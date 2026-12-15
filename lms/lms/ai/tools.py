@@ -333,7 +333,8 @@ class FillMoment(_MomentBase):
 class ReplyMoment(_MomentBase):
 	kind: Literal["reply"]
 	prompt: str = Field(
-		description="What they must do, e.g. Quilla asks you this in the corridor. What do you say?"
+		description="The question alone, e.g. Quilla asks you this in the corridor. What do you say? "
+		"The scene goes in message, never here too."
 	)
 	message: str = Field(description="The cast member's words, or the situation, as the learner hears it")
 	cast: CastKey | None = Field(None, description="The cast member speaking, when one is")
@@ -546,6 +547,7 @@ def show_moment(moment: Moment, *, ctx: ToolContext) -> str:
 		or _blank_given_away(moment)
 		or _kind_repeated(ctx.session_id, moment)
 		or _learner_named(ctx.session_id, moment)
+		or _scene_said_twice(moment)
 	):
 		# Refused here, not by the model's schema: a call the schema refuses still reaches the page,
 		# and the learner would see the exercise that is being sent back.
@@ -711,6 +713,24 @@ def _answer_in_other_words(moment) -> str | None:
 					"is right. Use a wrong one that is really different."
 				).format(piece, answer)
 	return None
+
+
+def _scene_said_twice(moment) -> str | None:
+	"""A reply moment whose question tells the scene again: the page shows the prompt above the
+	message, so the learner reads the same situation twice."""
+	moment = moment.model_dump() if isinstance(moment, BaseModel) else moment
+	if moment.get("kind") != "reply":
+		return None
+	scene = _words(moment.get("message") or "")
+	repeated = scene & _words(moment.get("prompt") or "")
+	# A question can name the speaker or the topic, as in "A colleague asks about the logs. What do
+	# you say?"; half the scene said again is the scene itself.
+	if len(repeated) < 3 or 2 * len(repeated) < len(scene):
+		return None
+	return _(
+		"The prompt tells the scene again, and the page shows the message right under it. Put the "
+		'scene in message only, and keep prompt to the question, such as "What do you say to them?".'
+	)
 
 
 # Words too common to point to an answer when the sentence around a blank repeats them.

@@ -37,7 +37,7 @@
 			{{
 				result.correct
 					? __('Spot on, you read it the way the policy does.')
-					: __('Not quite where the policy puts it. Your tutor will ask.')
+					: __('Not quite where the policy puts it. Lumi will ask.')
 			}}
 		</p>
 	</div>

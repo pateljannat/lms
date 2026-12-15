@@ -8,52 +8,40 @@
 		</template>
 		{{ __('View Certificate') }}
 	</Button>
-	<div
-		v-else-if="
-			certification.data &&
-			certification.data.membership &&
-			user.data?.is_student
-		"
+	<!-- Only a button that applies: an empty box here took a gap at the end of the header's row. -->
+	<Button
+		v-else-if="offer === 'buy'"
+		:route="{
+			name: 'Billing',
+			params: {
+				type: 'certificate',
+				name: courseName,
+			},
+		}"
 	>
-		<Button
-			v-if="
-				certification.data.paid_certificate &&
-				!certification.data.membership.purchased_certificate
-			"
-			:route="{
-				name: 'Billing',
-				params: {
-					type: 'certificate',
-					name: courseName,
-				},
-			}"
-			class="w-full"
-		>
-			<template #prefix>
-				<span class="lucide-credit-card size-4" />
-			</template>
-			{{ __('Buy certificate') }}
-		</Button>
-		<Button
-			v-else-if="certification.data.can_book_evaluation"
-			:route="{
-				name: 'CourseCertification',
-				params: {
-					courseName: courseName,
-				},
-			}"
-			class="w-full"
-		>
-			<template #prefix>
-				<span class="lucide-calendar-check size-4" />
-			</template>
-			{{ __('Book evaluation') }}
-		</Button>
-	</div>
+		<template #prefix>
+			<span class="lucide-credit-card size-4" />
+		</template>
+		{{ __('Buy certificate') }}
+	</Button>
+	<Button
+		v-else-if="offer === 'book'"
+		:route="{
+			name: 'CourseCertification',
+			params: {
+				courseName: courseName,
+			},
+		}"
+	>
+		<template #prefix>
+			<span class="lucide-calendar-check size-4" />
+		</template>
+		{{ __('Book evaluation') }}
+	</Button>
 </template>
 <script setup lang="ts">
 import { Button, createResource } from 'frappe-ui'
-import { inject } from 'vue'
+import { computed, inject } from 'vue'
 import type { CertificationInfo, Resource, SessionUser } from '@/types'
 import { openExternal } from '@/utils/openExternal'
 
@@ -72,6 +60,15 @@ const certification = createResource({
 	},
 	auto: user.data ? true : false,
 }) as Resource<CertificationInfo | null>
+
+// What an enrolled learner can do next for their certificate, if anything.
+const offer = computed<'buy' | 'book' | null>(() => {
+	const data = certification.data
+	if (!data?.membership || !user.data?.is_student) return null
+	if (data.paid_certificate && !data.membership.purchased_certificate)
+		return 'buy'
+	return data.can_book_evaluation ? 'book' : null
+})
 
 const downloadCertificate = () => {
 	const cert = certification.data?.certificate

@@ -317,3 +317,38 @@ class TestLearnerNotNamed(BaseTestUtils):
 			names["User"] = "Jannat Patel"
 			reply["prompt"] = "What do you say to Jannat in this moment?"
 			self.assertIn("Jannat is the learner", tools._learner_named("S1", reply))
+
+
+class TestSceneSaidOnce(BaseTestUtils):
+	"""A reply moment shows its prompt above its message, so the scene goes in one of them."""
+
+	def test_a_prompt_that_tells_the_scene_again_is_sent_back(self):
+		from lms.lms.ai.tools import _scene_said_twice
+
+		reply = {
+			"kind": "reply",
+			"idea": 3,
+			"prompt": "A colleague comes to you and says they think a customer's files were visible on a "
+			"public link. They want to delete the old access logs so the file names are not seen, and "
+			"tell the team tomorrow. What do you say to them?",
+			"message": "A colleague says: I think a customer's files were visible on a public link. I'm "
+			"going to delete the old access logs so the file names are not seen, and I'll tell the "
+			"team tomorrow.",
+			"criteria": ["Keeps the logs", "Reports at once"],
+		}
+		self.assertIn("tells the scene again", _scene_said_twice(reply))
+		# Naming the speaker or the topic in the question is fine.
+		reply["prompt"] = "A colleague tells you this about the access logs. What do you say to them?"
+		self.assertIsNone(_scene_said_twice(reply))
+		reply["prompt"] = "What do you say?"
+		self.assertIsNone(_scene_said_twice(reply))
+
+
+class TestMissKeepsTheAnswer(BaseTestUtils):
+	"""After a miss Lumi's narrowing question leads the learner back without naming the answer."""
+
+	def test_the_narrowing_question_never_names_the_answer(self):
+		rules = " ".join(prompts_text().split())
+		self.assertIn("That question never names the right option, piece or number", rules)
+		self.assertIn("never rules out every wrong one but one", rules)
+		self.assertIn("never names the right answer, and that they can answer", rules)

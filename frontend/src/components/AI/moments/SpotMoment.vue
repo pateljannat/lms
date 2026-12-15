@@ -125,8 +125,8 @@
 				result.correct
 					? __('You spotted them all.')
 					: spottedAny
-					? __('Green ones you got right. Your tutor will ask about the rest.')
-					: __('None of these was the issue. Your tutor will ask about it.')
+					? __('Green ones you got right. Lumi will ask about the rest.')
+					: __('None of these was the issue. Lumi will ask about it.')
 			}}
 		</p>
 	</div>

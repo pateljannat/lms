@@ -71,7 +71,7 @@ const verdict = computed(() => {
 	if (!props.result) return ''
 	return props.result.correct
 		? __('Right.')
-		: __('Not this time. Your tutor will clear it up.')
+		: __('Not this time. Lumi will clear it up.')
 })
 
 const check = () => {
