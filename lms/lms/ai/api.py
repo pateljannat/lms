@@ -25,6 +25,7 @@ from lms.lms.ai import (
 	owner,
 	transcripts,
 	tts,
+	workspaces,
 )
 from lms.lms.permissions import can_author_course, is_learning_admin, require_learning_admin
 
@@ -215,6 +216,34 @@ def lesson_reply(session: str, message: str, spoken: bool | int = False) -> dict
 	if cint(spoken):
 		conversation.record_spoken(session)
 	return reply
+
+
+@frappe.whitelist(methods=["POST"])
+def open_practice(session: str, moment: str) -> str:
+	"""Where a workspace task opens for this learner: their own place on the practice site."""
+	workspace, member, task = _practice_task(session, moment)
+	return workspace.open_url(member, task["open"])
+
+
+@frappe.whitelist(methods=["POST"])
+def check_practice(session: str, moment: str) -> dict:
+	"""Whether the learner did a workspace task, read from the practice site. Each check comes
+	back with what was found, so Lumi can say what to fix."""
+	workspace, member, task = _practice_task(session, moment)
+	checks = workspace.check(member, task["checks"])
+	return {"correct": all(check["ok"] for check in checks), "checks": checks}
+
+
+def _practice_task(session: str, moment: str):
+	"""The task as Lumi sent it, for the learner whose lesson this is. The page's copy is never
+	trusted: it could ask to check, or open, anything."""
+	workspace, member = workspaces.for_session(session)
+	if not workspace or member != frappe.session.user:
+		frappe.throw(_("This lesson has no practice task for you."), frappe.PermissionError)
+	task = workspaces.shown_moment(session, moment)
+	if not task or workspace.refusal(task):
+		frappe.throw(_("This practice task is no longer available."), frappe.DoesNotExistError)
+	return workspace, member, task
 
 
 @frappe.whitelist()

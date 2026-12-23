@@ -325,6 +325,7 @@ declare module 'vue' {
     WorkspaceChannels: typeof import('./src/components/Settings/Raven/WorkspaceChannels.vue')['default']
     WorkspaceList: typeof import('./src/components/Settings/Raven/WorkspaceList.vue')['default']
     WorkspaceMembers: typeof import('./src/components/Settings/Raven/WorkspaceMembers.vue')['default']
+    WorkspaceMoment: typeof import('./src/components/AI/moments/WorkspaceMoment.vue')['default']
     WorkspaceView: typeof import('./src/components/Settings/Raven/WorkspaceView.vue')['default']
   }
 }

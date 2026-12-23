@@ -63,6 +63,8 @@
   "ai_status",
   "ai_goal",
   "ai_notes",
+  "practice_workspace",
+  "practice_exercises",
   "ai_column",
   "knowledge_base",
   "drafting_session",
@@ -405,6 +407,22 @@
    "label": "Notes for the AI"
   },
   {
+   "description": "Where learners do the tasks Lumi sets, such as an ERPNext practice site",
+   "fieldname": "practice_workspace",
+   "fieldtype": "Link",
+   "label": "Practice Workspace",
+   "options": "LMS Practice Workspace"
+  },
+  {
+   "default": "Hands-on and quick exercises",
+   "depends_on": "practice_workspace",
+   "description": "Hands-on tasks are done in the practice workspace. Quick exercises are Lumi's own, answered in the lesson.",
+   "fieldname": "practice_exercises",
+   "fieldtype": "Select",
+   "label": "Practice in Lumi's Lessons",
+   "options": "Hands-on and quick exercises\nHands-on tasks only\nQuick exercises only"
+  },
+  {
    "fieldname": "ai_column",
    "fieldtype": "Column Break"
   },
@@ -551,7 +569,7 @@
   }
  ],
  "make_attachments_public": 1,
- "modified": "2026-12-15 11:27:49.380461",
+ "modified": "2026-12-22 13:00:00.000000",
  "modified_by": "sayali@frappe.io",
  "module": "LMS",
  "name": "LMS Course",

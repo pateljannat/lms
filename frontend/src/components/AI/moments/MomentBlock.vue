@@ -4,7 +4,7 @@
 			class="mb-3 flex items-center gap-1.5 text-p-xs font-medium text-ink-gray-6"
 		>
 			<span class="size-3.5" :class="meta.icon" />
-			{{ meta.label }}
+			{{ label }}
 			<Badge
 				v-if="result"
 				class="ms-auto"
@@ -32,7 +32,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, provide } from 'vue'
 import { Badge } from 'frappe-ui'
 import SpotMoment from './SpotMoment.vue'
 import OrderMoment from './OrderMoment.vue'
@@ -44,6 +44,7 @@ import SortMoment from './SortMoment.vue'
 import MatchMoment from './MatchMoment.vue'
 import FillMoment from './FillMoment.vue'
 import ReplyMoment from './ReplyMoment.vue'
+import WorkspaceMoment from './WorkspaceMoment.vue'
 
 const props = defineProps<{
 	id: string
@@ -105,7 +106,15 @@ const KINDS = {
 		icon: 'lucide-message-square-reply',
 		label: __('In your words'),
 	},
+	workspace: {
+		component: WorkspaceMoment,
+		icon: 'lucide-app-window',
+		label: __('Practice'),
+	},
 } as const
+
+// A workspace task asks the server about itself, by the id Lumi showed it under.
+provide('momentId', props.id)
 
 // A reply has no key of its own: the tutor judges it in the next turn, so until then
 // the badge only says it went.
@@ -119,5 +128,10 @@ const verdict = computed(() => {
 
 const meta = computed(
 	() => KINDS[props.moment.kind as keyof typeof KINDS] || KINDS.choose
+)
+const label = computed(() =>
+	props.moment.kind === 'workspace' && props.moment.workspace
+		? __('Practice in {0}').format(props.moment.workspace)
+		: meta.value.label
 )
 </script>

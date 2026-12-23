@@ -350,6 +350,7 @@ import {
 	inject,
 	nextTick,
 	onBeforeUnmount,
+	provide,
 	ref,
 	toRef,
 	unref,
@@ -455,6 +456,9 @@ const emit = defineEmits<{
 	messages: [replies: string[]]
 	moment: [payload: Record<string, unknown>]
 }>()
+
+// A workspace task asks the server about itself, so it needs to know the lesson it is in.
+provide('flowSession', toRef(props, 'session'))
 
 const markdown = new MarkdownIt({ linkify: true, breaks: true })
 // Blank lines split a reply into separate chat messages; a list stays whole with its lead-in.
@@ -1018,7 +1022,10 @@ const micStatus = computed(() => {
 
 // The tutor reads the answer as a hidden message and replies to it.
 const answerMoment = (payload: Record<string, unknown>) => {
-	if (running.value || results.value[payload.id as string]) return
+	// A workspace task that did not pass is checked again once they have fixed it.
+	const before = results.value[payload.id as string]
+	const again = payload.kind === 'workspace' && before?.correct === false
+	if (running.value || (before && !again)) return
 	// Answering is the learner back at it: a pause ends, so they hear the reaction.
 	if (held.value) {
 		held.value = false

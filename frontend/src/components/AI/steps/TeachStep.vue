@@ -242,14 +242,15 @@
 							>
 								<div class="text-p-sm text-ink-gray-8">
 									<span class="text-base-medium text-ink-gray-9">{{
-										__("You're ready to practise.")
+										closing.title
 									}}</span>
-									{{ __('Next, try it out in a real situation.') }}
+									{{ closing.text }}
 								</div>
 								<Button
+									v-if="closing.action"
 									variant="solid"
 									class="self-start"
-									:label="__('Start practising')"
+									:label="closing.action"
 									@click="emit('next')"
 								/>
 							</div>
@@ -293,9 +294,38 @@ const props = withDefaults(
 		/** The lesson's title, and "Lesson 1 of 5", for the header strip. */
 		title?: string
 		stepLabel?: string
+		/** What follows this lesson: practice, another lesson, or nothing after the last one. */
+		after?: 'practice' | 'quiz' | 'lesson' | null
 	}>(),
-	{ ideas: () => [], title: '', stepLabel: '' }
+	{ ideas: () => [], title: '', stepLabel: '', after: null }
 )
+
+// The closing card promises only what really comes next.
+const closing = computed(() => {
+	if (props.after === 'practice')
+		return {
+			title: __("You're ready to practise."),
+			text: __('Next, try it out in a real situation.'),
+			action: __('Start practising'),
+		}
+	if (props.after === 'quiz')
+		return {
+			title: __('Lesson complete.'),
+			text: __('Next, a short quiz on it.'),
+			action: __('Start the quiz'),
+		}
+	if (props.after === 'lesson')
+		return {
+			title: __('Lesson complete.'),
+			text: __('The next lesson is ready.'),
+			action: __('Next lesson'),
+		}
+	return {
+		title: __('Lesson complete.'),
+		text: __('That was the last one.'),
+		action: '',
+	}
+})
 const emit = defineEmits<{ next: []; refresh: [] }>()
 const socket = inject<Socket>('$socket')
 

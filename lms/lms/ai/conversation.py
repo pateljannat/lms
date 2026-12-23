@@ -10,7 +10,16 @@ import frappe
 from frappe import _
 from frappe.utils import cint, now_datetime, time_diff_in_seconds
 
-from lms.lms.ai import characters, course_plan, learner, material, one_question, owner, setup
+from lms.lms.ai import (
+	characters,
+	course_plan,
+	learner,
+	material,
+	one_question,
+	owner,
+	setup,
+	workspaces,
+)
 
 
 def open_tutor(title: str, member: str, brief: str):
@@ -40,8 +49,8 @@ def tutor_brief(
 			"has_material": material.has_material(course.name),
 			"cite_sources": course_plan.cites_sources(course),
 			"their_situations": their_situations,
-			# From a course they took within the week: their role and work, never asked twice.
-			**({"what_they_told_you_about_their_work": about_them} if about_them else {}),
+			# From a course they took within the week: who they are, never asked twice.
+			**({"what_they_told_you_about_themselves": about_them} if about_them else {}),
 			# They finished this lesson before and chose to take it again.
 			**({"taken_before": True} if taken_before else {}),
 			"key_ideas": [
@@ -54,6 +63,7 @@ def tutor_brief(
 				for idea in key_ideas
 			],
 			"what_the_practice_after_this_tests": practice,
+			**workspaces.brief(course.name),
 		}
 	)
 

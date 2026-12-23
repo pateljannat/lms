@@ -19,3 +19,24 @@ export const openExternal = (url?: string | null): void => {
 	if (!href) return
 	window.open(href, '_blank', 'noopener')
 }
+
+export type LaterWindow = { go: (url?: string | null) => boolean; close: () => void }
+
+// A window opened inside a click and sent to its address once the server gives it: a window
+// opened after an answer arrives is taken for a pop-up and blocked. 'noopener' would make
+// window.open return nothing to send on, so the opener is cut by hand, while the window is
+// still blank. Returns null when the browser blocked it.
+export const openLater = (name: string, features: string): LaterWindow | null => {
+	const opened = window.open('', name, features)
+	if (!opened) return null
+	opened.opener = null
+	return {
+		go(url) {
+			const href = safeUrl(url)
+			if (href) opened.location.href = href
+			else opened.close()
+			return !!href
+		},
+		close: () => opened.close(),
+	}
+}

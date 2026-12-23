@@ -12,7 +12,9 @@ from frappe.flow.lib.tool import ToolContext, tool
 from frappe.utils import cint
 from pydantic import BaseModel, Field, model_validator
 
+from lms.lms.ai import workspaces
 from lms.lms.ai.characters import CastKey
+from lms.lms.ai.workspaces import WorkspaceMoment
 
 SEARCH_LIMIT = 6
 # A lesson with Lumi teaches at least this many key ideas; fewer is not a lesson.
@@ -349,7 +351,8 @@ Moment = Annotated[
 	| SortMoment
 	| MatchMoment
 	| FillMoment
-	| ReplyMoment,
+	| ReplyMoment
+	| WorkspaceMoment,
 	Field(discriminator="kind"),
 ]
 
@@ -652,7 +655,8 @@ NO_MATERIAL_HIT = (
 def show_moment(moment: Moment, *, ctx: ToolContext) -> str:
 	"""Put an interactive exercise in front of the learner instead of asking in plain text: spot the
 	issue, put steps in order, rate a situation, choose between options, build something from pieces, group items, match pairs, fill the blanks,
-	or reply in their own words. Their answer arrives as their next message.
+	or reply in their own words. When the brief has a practice_workspace, a workspace moment sets a
+	task to do there. Their answer arrives as their next message.
 
 	Call it once per turn, on its own: never several calls in one reply. The next exercise comes
 	after they answer this one.
@@ -675,7 +679,9 @@ def show_moment(moment: Moment, *, ctx: ToolContext) -> str:
 			"it: the learner has already heard your line."
 		)
 	if refusal := (
-		_reply_out_of_place(moment)
+		_workspace_out_of_place(ctx.session_id, moment)
+		or _workspace_unused(ctx.session_id, moment)
+		or _reply_out_of_place(moment)
 		or _answer_in_other_words(moment)
 		or _blank_given_away(moment)
 		or _item_names_a_group(moment)
@@ -700,6 +706,39 @@ def show_moment(moment: Moment, *, ctx: ToolContext) -> str:
 			"Write nothing more and wait for their answer. Next time, call show_moment once."
 		)
 	return _shown()
+
+
+def _workspace_out_of_place(session: str, moment) -> str | None:
+	"""Why a task in the practice workspace is sent back; None for every other kind."""
+	moment = moment.model_dump() if isinstance(moment, BaseModel) else moment
+	if moment.get("kind") != "workspace":
+		return None
+	return workspaces.refusal(session, moment)
+
+
+def _workspace_unused(session: str, moment) -> str | None:
+	"""Why another kind of exercise is sent back in a lesson with a practice workspace. The
+	course's author may want every exercise there. Otherwise the learner gets a task there by
+	their second exercise: they came to use the thing, not only to be asked about it."""
+	moment = moment.model_dump() if isinstance(moment, BaseModel) else moment
+	if moment.get("kind") == "workspace":
+		return None
+	workspace, _member = workspaces.for_session(session)
+	if not workspace:
+		return None
+	if workspace.only:
+		return _(
+			"Every exercise of this course is a task in its practice workspace, {0}. Teach the "
+			"idea in two or three sentences, then set a workspace task that uses it."
+		).format(workspace.doc.name)
+	answered = [answer.get("kind") for answer in _answered_moments(session)]
+	if not answered or "workspace" in answered:
+		return None
+	return _(
+		"This lesson has a practice workspace, {0}, and the learner has not used it yet. Set a "
+		"workspace task now, on the first idea left that they can do with their own hands, and "
+		"teach what it needs in two or three sentences first."
+	).format(workspace.doc.name)
 
 
 def _shown() -> str:
@@ -819,6 +858,9 @@ MOMENT_KINDS = ("sort", "spot", "build", "match", "order", "fill", "rate", "repl
 def _kind_repeated(session: str, moment) -> str | None:
 	"""Why a moment is sent back for repeating a kind, just before or too often in the lesson."""
 	moment = moment.model_dump() if isinstance(moment, BaseModel) else moment
+	if moment.get("kind") == "workspace":
+		# A hands-on course is mostly tasks in the workspace: they do not take turns with the rest.
+		return None
 	kind = SAME_LOOK.get(moment.get("kind"), moment.get("kind"))
 	shown = [SAME_LOOK.get(answer.get("kind"), answer.get("kind")) for answer in _answered_moments(session)]
 	recent = shown[-SAME_KIND_RUN:]
@@ -829,6 +871,8 @@ def _kind_repeated(session: str, moment) -> str | None:
 	unused = [other for other in MOMENT_KINDS if other not in shown] or [
 		other for other in MOMENT_KINDS if other != kind
 	]
+	if workspaces.for_session(session)[0]:
+		unused = ["workspace", *unused]
 	return _(
 		"This lesson has had {0} {1} exercises already. Check this idea with a kind it has not used "
 		"yet that fits it: {2}. A sort fits any idea about telling cases apart."
@@ -936,16 +980,17 @@ def length_gives_away(right: str, wrong: list[str]) -> bool:
 def begin_exercises(
 	about_them: Annotated[
 		str | None,
-		"Their role and what their work looks like, in one or two plain sentences from what they "
-		"told you, here or in an earlier course. Nothing about this topic, nothing they find hard, "
-		"no names, not even theirs.",
+		"What they study or what they do, in one plain sentence, only when they told you so in "
+		"this lesson. Leave it out otherwise: never guess it, and never pass on what an earlier "
+		"course told you. Nothing about this topic or how much of it they know, nothing they "
+		"find hard, no names, not even theirs.",
 	] = None,
 	*,
 	ctx: ToolContext,
 ) -> str:
 	"""Record that the learner said yes to trying exercises, after you asked them. Call it once,
 	right after their yes and before the first show_moment; never before you have asked. Pass
-	what you learned about their role and work, so their next course does not ask again."""
+	what you learned about who they are, so their next course does not ask again."""
 	from lms.lms.ai import about_learner, learner
 
 	frappe.cache.set_value(_agreed_key(ctx.session_id), 1, expires_in_sec=AGREED_TTL)
@@ -1153,10 +1198,10 @@ def finish_teaching(
 			"again instead."
 		)
 	finish(evidence, summary)
-	# The page shows its own "You're ready to practise" card under the last reply.
+	# The page shows its own card with what comes next under the last reply.
 	return _(
-		"Teaching marked as done. The page now shows them a card that says they are ready to "
-		"practise, so do not say it. Your reply already closed the lesson: write nothing more."
+		"Teaching marked as done. The page now shows them a card with what comes next, so do "
+		"not say it. Your reply already closed the lesson: write nothing more."
 	)
 
 

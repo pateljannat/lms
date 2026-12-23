@@ -1,0 +1,155 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:title",
+ "creation": "2026-12-22 13:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "kind",
+  "enabled",
+  "column_break_site",
+  "site_url",
+  "api_key",
+  "api_secret",
+  "learners_section",
+  "role_profile",
+  "column_break_learners",
+  "scope_doctype",
+  "starting_role",
+  "lumi_section",
+  "allowed_doctypes",
+  "instructions"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Title",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "Frappe Site",
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Kind",
+   "options": "Frappe Site",
+   "reqd": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled"
+  },
+  {
+   "fieldname": "column_break_site",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Where learners practise, e.g. https://practice.example.com",
+   "fieldname": "site_url",
+   "fieldtype": "Data",
+   "label": "Site URL",
+   "options": "URL",
+   "reqd": 1
+  },
+  {
+   "description": "Of a user on the practice site who can create users and read what learners make",
+   "fieldname": "api_key",
+   "fieldtype": "Data",
+   "label": "API Key"
+  },
+  {
+   "fieldname": "api_secret",
+   "fieldtype": "Password",
+   "label": "API Secret"
+  },
+  {
+   "fieldname": "learners_section",
+   "fieldtype": "Section Break",
+   "label": "Learners"
+  },
+  {
+   "description": "The role profile on the practice site that each learner gets",
+   "fieldname": "role_profile",
+   "fieldtype": "Data",
+   "label": "Role Profile"
+  },
+  {
+   "fieldname": "column_break_learners",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "A document type, e.g. Company. A learner sees only the ones they created, and what belongs to them.",
+   "fieldname": "scope_doctype",
+   "fieldtype": "Data",
+   "label": "Limit Each Learner To"
+  },
+  {
+   "description": "The one role a new learner has until they create the document above. After that they get the role profile.",
+   "fieldname": "starting_role",
+   "fieldtype": "Data",
+   "label": "Starting Role"
+  },
+  {
+   "fieldname": "lumi_section",
+   "fieldtype": "Section Break",
+   "label": "What Lumi Knows"
+  },
+  {
+   "description": "One per line, e.g. Company",
+   "fieldname": "allowed_doctypes",
+   "fieldtype": "Small Text",
+   "label": "Document Types Lumi Can Check"
+  },
+  {
+   "description": "What this workspace is, which screens to open, and what a good task looks like",
+   "fieldname": "instructions",
+   "fieldtype": "Long Text",
+   "label": "Instructions for Lumi"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-22 13:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "LMS",
+ "name": "LMS Practice Workspace",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Moderator",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -22,6 +22,7 @@
 				:ideas="state.data.ideas || []"
 				:title="state.data.title"
 				:stepLabel="stepLabel?.() || ''"
+				:after="state.data.next || null"
 				@refresh="load"
 				@next="next"
 			/>

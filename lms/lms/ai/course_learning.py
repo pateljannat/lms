@@ -98,8 +98,23 @@ def lesson_state(lesson: str) -> dict:
 		# What Lumi may cite, so the page links each citation to its document.
 		course_doc = frappe.get_doc("LMS Course", course)
 		state["cite_sources"] = course_plan.cites_sources(course_doc)
+		state["next"] = _what_follows(course, lesson)
 		state["documents"] = material.documents(course_doc)
 	return state
+
+
+def _what_follows(course: str, lesson: str) -> str | None:
+	"""What comes after a lesson, so its closing card promises only that: "practice" for a
+	role-play or a scenario, "quiz", "lesson" for anything else, and None after the course's
+	last lesson."""
+	outline = learner.Outline(course)
+	names = [row.name for row in outline.lessons]
+	if lesson not in names or names.index(lesson) + 1 >= len(names):
+		return None
+	after = names[names.index(lesson) + 1]
+	if outline.kind(after) in ("roleplay", "scenario"):
+		return "practice"
+	return "quiz" if outline.quiz(after) else "lesson"
 
 
 # A lesson left unfinished opens where it was for this long: a page loaded again, or a break.

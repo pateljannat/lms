@@ -151,7 +151,7 @@ class TestCourseLearning(BaseTestUtils):
 		lesson = next(row["name"] for row in plan_lessons(other) if row["kind"] == "lumi")
 		with patch.object(conversation, "_idea_passages", return_value={}):
 			brief = course_learning._tutor_brief(frappe.get_doc("LMS Enrollment", second), lesson)
-		self.assertEqual(json.loads(brief.split("\n", 1)[1])["what_they_told_you_about_their_work"], said)
+		self.assertEqual(json.loads(brief.split("\n", 1)[1])["what_they_told_you_about_themselves"], said)
 		about_learner.remember(second, None)
 		self.assertEqual(frappe.db.get_value("LMS Enrollment", second, "learner_about"), said)
 
@@ -161,10 +161,23 @@ class TestCourseLearning(BaseTestUtils):
 		self.assertIsNone(about_learner.recall(self.learner.name))
 		with patch.object(conversation, "_idea_passages", return_value={}):
 			brief = course_learning._tutor_brief(frappe.get_doc("LMS Enrollment", second), lesson)
-		self.assertNotIn("what_they_told_you_about_their_work", brief)
+		self.assertNotIn("what_they_told_you_about_themselves", brief)
 
 	# Guards Reset progress in Student view: the lesson with Lumi kept its record, so a lesson
 	# just reset still had its key ideas and would open its old conversation again.
+	def test_a_lesson_says_what_really_follows_it(self):
+		"""The closing card promises practice only when a role-play or a scenario comes next."""
+		names = [row["name"] for row in plan_lessons(self.course)]
+		kinds = {row["name"]: row["kind"] for row in plan_lessons(self.course)}
+		expected = {"roleplay": "practice", "scenario": "practice", "quiz": "quiz"}
+		for lesson, after in zip(names, names[1:], strict=False):
+			self.assertEqual(
+				course_learning._what_follows(self.course, lesson),
+				expected.get(kinds[after], "lesson"),
+				f"after {kinds[lesson]} comes {kinds[after]}",
+			)
+		self.assertIsNone(course_learning._what_follows(self.course, names[-1]))
+
 	def test_a_learner_can_read_each_key_ideas_notes_and_source(self):
 		self._as_learner()
 		state = course_learning.lesson_state(self.lessons["lumi"])
